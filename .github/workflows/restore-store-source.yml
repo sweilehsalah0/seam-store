@@ -1,0 +1,32 @@
+name: Restore full SÉAM STORE source
+on:
+  push:
+    paths:
+      - "SEAM_STORE_ready_with_env.zip"
+permissions:
+  contents: write
+jobs:
+  restore-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Expand project archive
+        run: |
+          set -euo pipefail
+          test -f SEAM_STORE_ready_with_env.zip
+          mkdir -p .source_restore
+          unzip -q SEAM_STORE_ready_with_env.zip -d .source_restore
+          rsync -a --exclude='.env.local' --exclude='.env' --exclude='.git' .source_restore/ ./
+          rm -rf .source_restore SEAM_STORE_ready_with_env.zip
+      - name: Commit the full project structure
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Restore full SÉAM STORE application source"
+            git push
+          fi
