@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -185,8 +184,8 @@ export default function AdminDashboard({ adminRole, adminPhone }: { adminRole: s
   return (
     <main className="seam-admin" dir="rtl">
       <aside className="admin-sidebar">
-        <a className="admin-brand" href="/" aria-label="العودة إلى المتجر"><Image src="/seam-logo-purple.png" alt="SÉAM STORE" width={145} height={68} priority /><span>ADMIN PANEL</span></a>
-        <div className="admin-profile"><span className="admin-avatar">S</span><div><b>إدارة SÉAM STORE</b><small>{adminPhone || adminRole}</small></div></div>
+        <a className="admin-brand" href="/" aria-label="العودة إلى المتجر"><span className="brand-wordmark">Séram</span><span>ADMIN PANEL</span></a>
+        <div className="admin-profile"><span className="admin-avatar">S</span><div><b>إدارة Séram</b><small>{adminPhone || adminRole}</small></div></div>
         <nav className="admin-side-nav" aria-label="قائمة الإدارة">
           <button className={tab === "overview" ? "active" : ""} onClick={() => setTab("overview")}>▦ <span>نظرة عامة</span></button>
           <button className={tab === "products" ? "active" : ""} onClick={() => setTab("products")}>▣ <span>المنتجات</span></button>
@@ -197,7 +196,7 @@ export default function AdminDashboard({ adminRole, adminPhone }: { adminRole: s
       </aside>
 
       <section className="admin-main">
-        <header className="admin-topbar"><div><span className="admin-eyebrow">SÉAM STORE / CLOUD MANAGEMENT</span><h1>{tab === "overview" ? "نظرة عامة" : tab === "products" ? "إدارة المنتجات" : tab === "orders" ? "إدارة الطلبات" : "إعدادات التوصيل"}</h1></div><a href="/" className="admin-store-link">عرض المتجر ↗</a></header>
+        <header className="admin-topbar"><div><span className="admin-eyebrow">Séram / CLOUD MANAGEMENT</span><h1>{tab === "overview" ? "نظرة عامة" : tab === "products" ? "إدارة المنتجات" : tab === "orders" ? "إدارة الطلبات" : "إعدادات التوصيل"}</h1></div><a href="/" className="admin-store-link">عرض المتجر ↗</a></header>
         {notice && <div className="admin-notice" role="status">{notice}<button onClick={() => setNotice("")}>×</button></div>}
 
         {tab === "overview" && <>
@@ -236,7 +235,7 @@ export default function AdminDashboard({ adminRole, adminPhone }: { adminRole: s
         {tab === "shipping" && <section className="admin-card"><div className="admin-card-heading"><div><small>DELIVERY SETTINGS</small><h3>شركات التوصيل</h3></div><span className="admin-count">3 شركات مدعومة</span></div><p className="admin-help">اختاري شركة الشحن لكل طلب وأدخلي رقم التتبع بعد إصدار بوليصة الشحن. الربط الآلي يحتاج حساب تاجر ومفاتيح API من الشركة.</p><div className="courier-setting"><b>Yalidine</b><span>بانتظار مفاتيح API من حساب التاجر</span><em>غير مربوط</em></div><div className="courier-setting"><b>ZR Express</b><span>بانتظار مفاتيح API من حساب التاجر</span><em>غير مربوط</em></div><div className="courier-setting"><b>NOEST Express</b><span>بانتظار مفاتيح API من حساب التاجر</span><em>غير مربوط</em></div><div className="admin-warning">لا تضعي مفاتيح API أو كلمات المرور في الواجهة. تُضاف لاحقاً إلى إعدادات الخادم الآمنة.</div></section>}
 
         {loading && <p className="admin-help">جارٍ تحميل البيانات السحابية...</p>}
-        <footer className="admin-footer">© 2026 SÉAM STORE · Supabase Cloud Admin</footer>
+        <footer className="admin-footer">© 2026 Séram · Supabase Cloud Admin</footer>
       </section>
     </main>
   );
