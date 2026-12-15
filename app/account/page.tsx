@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { FormEvent, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -91,9 +90,9 @@ export default function AccountPage() {
 
   return (
     <main className="account-page" dir="rtl">
-      <header className="account-header"><Link href="/"><Image src="/seam-logo-purple.png" alt="SÉAM STORE" width={150} height={68} priority /></Link><Link href="/" className="account-back">العودة للمتجر ←</Link></header>
+      <header className="account-header"><Link href="/"><span className="brand-wordmark">Séram</span></Link><Link href="/" className="account-back">العودة للمتجر ←</Link></header>
       <section className="account-card">
-        <span className="account-kicker">SÉAM STORE · MY ACCOUNT</span>
+        <span className="account-kicker">Séram · MY ACCOUNT</span>
         <h1>{waitingForOtp ? "تأكيد رقم الهاتف" : mode === "signup" ? "إنشاء حساب جديد" : "مرحباً بعودتك"}</h1>
         <p>{waitingForOtp ? "أدخل رمز التحقق المرسل إلى رقم هاتفك." : "سجّل دخولك أو أنشئ حساباً لمتابعة طلباتك بسهولة."}</p>
 
