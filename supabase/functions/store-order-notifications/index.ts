@@ -1,5 +1,13 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
+type OrderItem = {
+  product_name: string;
+  variant_label: string;
+  quantity: number;
+  unit_price_dzd: number;
+  line_total_dzd: number;
+};
+
 type OrderRow = {
   id: string;
   reference: string;
@@ -27,7 +35,7 @@ Deno.serve(async (req: Request) => {
     return Response.json({ error: "Method not allowed" }, { status: 405, headers: corsHeaders });
   }
 
-  let payload: { type?: string; table?: string; record?: OrderRow; old_record?: Partial<OrderRow> };
+  let payload: { type?: string; table?: string; record?: OrderRow; items?: OrderItem[] };
   try {
     payload = await req.json();
   } catch {
@@ -35,11 +43,13 @@ Deno.serve(async (req: Request) => {
   }
 
   if (payload.table !== "orders" || !payload.record?.id || !payload.record?.reference) {
-    return Response.json({ error: "Expected an orders database webhook payload" }, { status: 400, headers: corsHeaders });
+    return Response.json({ error: "Expected an orders webhook payload" }, { status: 400, headers: corsHeaders });
   }
 
   const order = payload.record;
+  const items = Array.isArray(payload.items) ? payload.items : [];
   const sheetsUrl = Deno.env.get("GOOGLE_SHEETS_WEBHOOK_URL");
+  const sheetsSecret = Deno.env.get("GOOGLE_SHEETS_WEBHOOK_SECRET");
   const telegramToken = Deno.env.get("TELEGRAM_BOT_TOKEN");
   const telegramChatId = Deno.env.get("TELEGRAM_CHAT_ID");
 
@@ -54,9 +64,12 @@ Deno.serve(async (req: Request) => {
   const jobs: Promise<unknown>[] = [];
 
   if (sheetsUrl) {
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (sheetsSecret) headers["x-webhook-secret"] = sheetsSecret;
+
     jobs.push(fetch(sheetsUrl, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers,
       body: JSON.stringify({
         event: payload.type ?? "INSERT",
         sheet: "Orders",
@@ -71,6 +84,13 @@ Deno.serve(async (req: Request) => {
           delivery_fee_dzd: order.delivery_fee_dzd,
           total_dzd: order.total_dzd,
           status: order.status,
+          items: items.map((item) => ({
+            product_name: item.product_name,
+            variant_label: item.variant_label,
+            quantity: item.quantity,
+            unit_price_dzd: item.unit_price_dzd,
+            line_total_dzd: item.line_total_dzd,
+          })),
         },
       }),
       signal: AbortSignal.timeout(12000),
@@ -81,11 +101,15 @@ Deno.serve(async (req: Request) => {
   }
 
   if (telegramToken && telegramChatId) {
+    const itemLines = items.map((item) =>
+      `• ${item.product_name} (${item.variant_label}) × ${item.quantity}`
+    );
     const message = [
       "طلب جديد في SÉRAM STORE",
       `رقم الطلب: ${order.reference}`,
       `الزبون: ${order.customer_name}`,
       `الولاية: ${order.wilaya} - ${order.commune}`,
+      ...(itemLines.length ? ["المنتجات:", ...itemLines] : []),
       `قيمة المنتجات: ${Number(order.subtotal_dzd).toLocaleString("fr-DZ")} دج`,
       `التوصيل: ${Number(order.delivery_fee_dzd).toLocaleString("fr-DZ")} دج`,
       `الإجمالي: ${Number(order.total_dzd).toLocaleString("fr-DZ")} دج`,
