@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -24,9 +23,9 @@ export default async function AdminPage() {
   if (membershipError || !membership) {
     return (
       <main className="admin-guard" dir="rtl">
-        <Image src="/seam-logo-purple.png" alt="SÉAM STORE" width={145} height={68} />
+        <strong className="brand-wordmark">Séram</strong>
         <h1>هذه المنطقة مخصصة لإدارة المتجر</h1>
-        <p>تم تسجيل دخولك، لكن حسابك ليس ضمن مديري SÉAM STORE. اطلب من مالك المشروع منحك صلاحية الإدارة.</p>
+        <p>تم تسجيل دخولك، لكن حسابك ليس ضمن مديري Séram. اطلب من مالك المشروع منحك صلاحية الإدارة.</p>
         <Link href="/" className="account-back">العودة إلى المتجر</Link>
       </main>
     );
