@@ -29,6 +29,20 @@ const mushafGallery = Array.from({ length: 24 }, (_, index) => `/mushaf/mushaf-$
 
 const money = (value: number) => `${new Intl.NumberFormat("fr-DZ").format(value)} دج`;
 
+function resolveProductImage(imageUrl?: string | null): string | undefined {
+  if (!imageUrl) return undefined;
+
+  // The catalogue records use /products/00.jpg ... /products/23.jpg,
+  // while the committed image gallery is stored as /mushaf/mushaf-01.jpg ... -24.jpg.
+  const match = imageUrl.match(/^\/products\/(\d{2})\.jpg$/i);
+  if (!match) return imageUrl;
+
+  const sourceIndex = Number(match[1]) + 1;
+  if (sourceIndex < 1 || sourceIndex > 24) return imageUrl;
+
+  return `/mushaf/mushaf-${String(sourceIndex).padStart(2, "0")}.jpg`;
+}
+
 export default function Home() {
   const [ready, setReady] = useState(false);
   const [page, setPage] = useState<Page>("home");
@@ -71,7 +85,7 @@ export default function Home() {
             price,
             oldPrice: variant?.compare_at_price_dzd == null ? undefined : Number(variant.compare_at_price_dzd),
             icon: "✦",
-            image: images[0]?.image_url || undefined,
+            image: resolveProductImage(images[0]?.image_url),
             priceOnRequest: !variant || price <= 0,
             description: row.description || "",
             stock: variant?.stock ?? -1,
