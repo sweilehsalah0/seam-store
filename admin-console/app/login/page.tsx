@@ -5,10 +5,10 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 function normalizePhone(raw: string) {
-  const compact = raw.replace(/[\\s()-]/g, "");
+  const compact = raw.replace(/[\s()-]/g, "");
   if (compact.startsWith("+213")) return compact;
   if (compact.startsWith("00213")) return `+${compact.slice(2)}`;
-  if (/^0[567]\\d{8}$/.test(compact)) return `+213${compact.slice(1)}`;
+  if (/^0[567]\d{8}$/.test(compact)) return `+213${compact.slice(1)}`;
   return compact;
 }
 
@@ -25,7 +25,7 @@ export default function AdminLoginPage() {
     setErrorMessage("");
     try {
       const normalizedPhone = normalizePhone(phone);
-      if (!/^\\+213[567]\\d{8}$/.test(normalizedPhone)) {
+      if (!/^\+213[567]\d{8}$/.test(normalizedPhone)) {
         throw new Error("أدخل رقم هاتف جزائري صحيح.");
       }
       if (password.length < 8) throw new Error("تحقق من كلمة المرور.");
