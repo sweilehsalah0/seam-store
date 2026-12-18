@@ -1,11 +1,9 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 export default function AdminLoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState("serambusiness.off@gmail.com");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -27,11 +25,12 @@ export default function AdminLoginPage() {
         password,
       });
       if (error) throw error;
-      router.replace("/");
-      router.refresh();
+
+      // Force a fresh document request so the server reads the newly written
+      // Supabase auth cookies before deciding whether to render the dashboard.
+      window.location.assign("/");
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "تعذر تسجيل الدخول. حاول مرة أخرى.");
-    } finally {
       setBusy(false);
     }
   }
