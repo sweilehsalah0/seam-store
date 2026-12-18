@@ -56,7 +56,7 @@ export default function Home() {
   const [orderNumber, setOrderNumber] = useState("SE-10457");
   const [customer, setCustomer] = useState({ name: "", phone: "", wilaya: "", municipality: "", address: "", delivery: "home", note: "" });
   const [defaultDeliveryFee, setDefaultDeliveryFee] = useState(0);
-  const [deliveryRates, setDeliveryRates] = useState<Array<{ wilaya_name: string; delivery_type: string; price_dzd: number }>>([]);
+  const [deliveryRates, setDeliveryRates] = useState<Array<{ wilaya_name: string; commune_name: string | null; territory_level: string; delivery_type: string; price_dzd: number }>>([]);
   const [whatsappPhone, setWhatsappPhone] = useState("");
   const [supportEmail, setSupportEmail] = useState("");
 
@@ -80,11 +80,13 @@ export default function Home() {
         }
         const { data: rateRows, error: rateError } = await supabase
           .from("delivery_rates")
-          .select("wilaya_name,delivery_type,price_dzd")
+          .select("wilaya_name,commune_name,territory_level,delivery_type,price_dzd")
           .eq("provider_code", "zr_express");
         if (!rateError && rateRows) {
           setDeliveryRates(rateRows.map((row) => ({
             wilaya_name: row.wilaya_name,
+            commune_name: row.commune_name ?? null,
+            territory_level: row.territory_level,
             delivery_type: row.delivery_type,
             price_dzd: Number(row.price_dzd),
           })));
@@ -127,8 +129,25 @@ export default function Home() {
   const cartCount = cart.reduce((sum, line) => sum + line.qty, 0);
   const subtotal = cartDetails.reduce((sum, line) => sum + line.product.price * line.qty, 0);
   const selectedDeliveryType = customer.delivery === "office" ? "pickup-point" : "home";
-  const selectedDeliveryRate = deliveryRates.find((rate) => rate.wilaya_name.trim() === customer.wilaya.trim() && rate.delivery_type === selectedDeliveryType);
-  const deliveryFee = selectedDeliveryRate?.price_dzd ?? defaultDeliveryFee;
+  const availableMunicipalities = Array.from(new Set(
+    deliveryRates
+      .filter((rate) => rate.wilaya_name.trim() === customer.wilaya.trim() && rate.territory_level === "commune" && rate.commune_name)
+      .map((rate) => String(rate.commune_name).trim())
+      .filter(Boolean),
+  )).sort((a, b) => a.localeCompare(b, "ar"));
+  const selectedDeliveryRate =
+    deliveryRates.find((rate) =>
+      rate.wilaya_name.trim() === customer.wilaya.trim() &&
+      rate.territory_level === "commune" &&
+      rate.commune_name?.trim() === customer.municipality.trim() &&
+      rate.delivery_type === selectedDeliveryType
+    ) ??
+    deliveryRates.find((rate) =>
+      rate.wilaya_name.trim() === customer.wilaya.trim() &&
+      rate.territory_level === "wilaya" &&
+      rate.delivery_type === selectedDeliveryType
+    );
+  const deliveryFee = selectedDeliveryRate?.price_dzd ?? 0;
   const total = subtotal + deliveryFee;
 
   function addToCart(product: Product) {
@@ -219,7 +238,7 @@ export default function Home() {
 
       {page === "cart" && <section className="wrap inner-page"><div className="breadcrumb">{t("الرئيسية", "Accueil")} / {t("سلة التسوق", "Panier")}</div><div className="page-title-row"><div><span className="section-kicker">YOUR SELECTION</span><h1>{t("سلة التسوق", "Votre panier")}</h1></div><span className="result-count">{cartCount} {t("منتجات", "articles")}</span></div>{cartDetails.length===0 ? <div className="empty-state"><div className="empty-icon">♧</div><h3>{t("سلتك فارغة حالياً", "Votre panier est vide")}</h3><p>{t("اكتشف المنتجات وأضف ما يعجبك إلى سلتك.", "Découvrez nos produits et ajoutez vos favoris.")}</p><button className="btn primary" onClick={() => chooseCategory("الكل")}>{t("متابعة التسوق", "Continuer vos achats")}</button></div> : <div className="cart-layout"><div className="cart-lines">{cartDetails.map((line) => <div className="cart-line" key={line.productId}><div className="mini-product-art">{line.product.icon}</div><div className="cart-line-info"><strong>{line.product.name}</strong><small>{line.product.category}</small><b>{money(line.product.price)}</b></div><div className="qty-stepper"><button onClick={() => changeQty(line.productId,-1)}>−</button><b>{line.qty}</b><button onClick={() => changeQty(line.productId,1)}>+</button></div><button className="remove" onClick={() => removeLine(line.productId)}>×</button></div>)}</div><OrderSummary subtotal={subtotal} deliveryFee={deliveryFee} total={total} money={money} t={t} action={() => showPage("checkout")}/></div>}</section>}
 
-      {page === "checkout" && <section className="wrap inner-page"><div className="breadcrumb">{t("السلة", "Panier")} / {t("إتمام الطلب", "Finaliser la commande")}</div><div className="page-title-row"><div><span className="section-kicker">CASH ON DELIVERY</span><h1>{t("إتمام الطلب", "Finaliser la commande")}</h1></div><span className="cod-pill">▣ {t("الدفع عند الاستلام", "Paiement à la livraison")}</span></div><div className="checkout-layout"><form className="checkout-form" onSubmit={submitOrder}><h3>{t("معلومات التوصيل", "Informations de livraison")}</h3><div className="form-grid"><label>{t("الاسم الكامل", "Nom complet")}<input required value={customer.name} onChange={(e)=>setCustomer({...customer,name:e.target.value})} placeholder={t("اكتب اسمك الكامل", "Votre nom complet")}/></label><label>{t("رقم الهاتف", "Téléphone")}<input required inputMode="tel" pattern="0[567][0-9]{8}" value={customer.phone} onChange={(e)=>setCustomer({...customer,phone:e.target.value})} placeholder="05 / 06 / 07 XX XX XX XX"/><small>يُقبل رقم جزائري يبدأ بـ 05 أو 06 أو 07</small></label><label>{t("الولاية", "Wilaya")}<select required value={customer.wilaya} onChange={(e)=>setCustomer({...customer,wilaya:e.target.value})}><option value="">{t("اختر الولاية", "Choisir la wilaya")}</option>{wilayas.map((w)=> <option key={w}>{w}</option>)}</select></label><label>{t("البلدية", "Commune")}<input required value={customer.municipality} onChange={(e)=>setCustomer({...customer,municipality:e.target.value})} placeholder={t("اسم البلدية", "Nom de la commune")}/></label><label className="wide">{t("العنوان بالتفصيل", "Adresse détaillée")}<input required value={customer.address} onChange={(e)=>setCustomer({...customer,address:e.target.value})} placeholder={t("الحي، الشارع، رقم المنزل...", "Quartier, rue, numéro...")}/></label></div><h3>{t("طريقة الاستلام", "Mode de livraison")}</h3><div className="delivery-options"><label className={customer.delivery === "home" ? "chosen" : ""}><input type="radio" name="delivery" value="home" checked={customer.delivery==="home"} onChange={()=>setCustomer({...customer,delivery:"home"})}/><span>⌂</span><b>{t("توصيل للمنزل", "À domicile")}</b></label><label className={customer.delivery === "office" ? "chosen" : ""}><input type="radio" name="delivery" value="office" checked={customer.delivery==="office"} onChange={()=>setCustomer({...customer,delivery:"office"})}/><span>▤</span><b>{t("مكتب التوصيل", "Point relais")}</b></label></div><label className="notes-label">{t("ملاحظات (اختياري)", "Note (facultative)")}<textarea value={customer.note} onChange={(e)=>setCustomer({...customer,note:e.target.value})} rows={3} placeholder={t("أي معلومات إضافية حول الطلب...", "Informations complémentaires...")}/></label><button className="btn primary full" type="submit">{t("تأكيد الطلب", "Confirmer la commande")} <span>←</span></button><p className="form-note">لن يتم تحصيل أي مبلغ عبر الإنترنت. الدفع يكون عند استلام الطلب.</p></form><OrderSummary subtotal={subtotal} deliveryFee={deliveryFee} total={total} money={money} t={t}/></div></section>}
+      {page === "checkout" && <section className="wrap inner-page"><div className="breadcrumb">{t("السلة", "Panier")} / {t("إتمام الطلب", "Finaliser la commande")}</div><div className="page-title-row"><div><span className="section-kicker">CASH ON DELIVERY</span><h1>{t("إتمام الطلب", "Finaliser la commande")}</h1></div><span className="cod-pill">▣ {t("الدفع عند الاستلام", "Paiement à la livraison")}</span></div><div className="checkout-layout"><form className="checkout-form" onSubmit={submitOrder}><h3>{t("معلومات التوصيل", "Informations de livraison")}</h3><div className="form-grid"><label>{t("الاسم الكامل", "Nom complet")}<input required value={customer.name} onChange={(e)=>setCustomer({...customer,name:e.target.value})} placeholder={t("اكتب اسمك الكامل", "Votre nom complet")}/></label><label>{t("رقم الهاتف", "Téléphone")}<input required inputMode="tel" pattern="0[567][0-9]{8}" value={customer.phone} onChange={(e)=>setCustomer({...customer,phone:e.target.value})} placeholder="05 / 06 / 07 XX XX XX XX"/><small>يُقبل رقم جزائري يبدأ بـ 05 أو 06 أو 07</small></label><label>{t("الولاية", "Wilaya")}<select required value={customer.wilaya} onChange={(e)=>setCustomer({...customer,wilaya:e.target.value,municipality:""})}><option value="">{t("اختر الولاية", "Choisir la wilaya")}</option>{wilayas.map((w)=> <option key={w}>{w}</option>)}</select></label><label>{t("البلدية", "Commune")}{availableMunicipalities.length > 0 ? <select required value={customer.municipality} onChange={(e)=>setCustomer({...customer,municipality:e.target.value})}><option value="">{t("اختر البلدية", "Choisir la commune")}</option>{availableMunicipalities.map((commune)=> <option key={commune} value={commune}>{commune}</option>)}</select> : <input required value={customer.municipality} onChange={(e)=>setCustomer({...customer,municipality:e.target.value})} placeholder={t("اسم البلدية", "Nom de la commune")}/>}</label><label className="wide">{t("العنوان بالتفصيل", "Adresse détaillée")}<input required value={customer.address} onChange={(e)=>setCustomer({...customer,address:e.target.value})} placeholder={t("الحي، الشارع، رقم المنزل...", "Quartier, rue, numéro...")}/></label></div><h3>{t("طريقة الاستلام", "Mode de livraison")}</h3><div className="delivery-options"><label className={customer.delivery === "home" ? "chosen" : ""}><input type="radio" name="delivery" value="home" checked={customer.delivery==="home"} onChange={()=>setCustomer({...customer,delivery:"home"})}/><span>⌂</span><b>{t("توصيل للمنزل", "À domicile")}</b></label><label className={customer.delivery === "office" ? "chosen" : ""}><input type="radio" name="delivery" value="office" checked={customer.delivery==="office"} onChange={()=>setCustomer({...customer,delivery:"office"})}/><span>▤</span><b>{t("مكتب التوصيل", "Point relais")}</b></label></div><label className="notes-label">{t("ملاحظات (اختياري)", "Note (facultative)")}<textarea value={customer.note} onChange={(e)=>setCustomer({...customer,note:e.target.value})} rows={3} placeholder={t("أي معلومات إضافية حول الطلب...", "Informations complémentaires...")}/></label><button className="btn primary full" type="submit">{t("تأكيد الطلب", "Confirmer la commande")} <span>←</span></button><p className="form-note">لن يتم تحصيل أي مبلغ عبر الإنترنت. الدفع يكون عند استلام الطلب.</p>{customer.wilaya && !selectedDeliveryRate && <p className="form-note">لا توجد تعريفة ZR Express لهذه البلدية وطريقة الاستلام في الوقت الحالي، لذلك لن يُرسل الطلب حتى تتوفر تعريفة صحيحة.</p>}</form><OrderSummary subtotal={subtotal} deliveryFee={deliveryFee} total={total} money={money} t={t}/></div></section>}
 
       {page === "success" && <section className="wrap success-page"><div className="success-check">✓</div><span className="section-kicker">ORDER RECEIVED</span><h1>{t("تم استلام طلبك بنجاح!", "Votre commande est confirmée !")}</h1><p>{t("شكراً لثقتك في Séram. سنتواصل معك لتأكيد تفاصيل الطلب وموعد التوصيل.", "Merci pour votre confiance. Nous vous contacterons pour confirmer votre commande et la livraison.")}</p><div className="order-number"><small>{t("رقم الطلب", "Numéro de commande")}</small><strong>#{orderNumber}</strong></div><button className="btn primary" onClick={()=>showPage("home")}>{t("متابعة التسوق", "Continuer vos achats")} ←</button></section>}
 
