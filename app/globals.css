@@ -71,3 +71,5 @@
 @media(max-width:600px){.account-page{padding:16px}.account-header img{width:118px;height:auto}.account-card{margin:28px auto;padding:23px 19px;border-radius:19px}.account-card h1{font-size:23px}}
 
 .brand-wordmark{display:inline-flex;align-items:center;justify-content:center;font-family:'Plus Jakarta Sans','Cairo',sans-serif;font-size:34px;font-weight:900;letter-spacing:-1.2px;color:var(--purple-dark);line-height:1;white-space:nowrap}.footer-wordmark{font-family:'Plus Jakarta Sans','Cairo',sans-serif;font-size:28px;font-weight:900;letter-spacing:-1px;color:#fff;line-height:1}.admin-brand .brand-wordmark{font-size:30px}.account-header .brand-wordmark{font-size:32px}
+
+.site-footer a.footer-contact-link{display:block;color:#d5c8e2;font-size:12px;padding:4px 0;text-decoration:none;transition:color .2s ease}.site-footer a.footer-contact-link:hover{color:#fff;text-decoration:underline}@media(max-width:600px){.site-footer a.footer-contact-link{font-size:10px}}
