@@ -55,7 +55,8 @@ export default function Home() {
   const [toast, setToast] = useState("");
   const [orderNumber, setOrderNumber] = useState("SE-10457");
   const [customer, setCustomer] = useState({ name: "", phone: "", wilaya: "", municipality: "", address: "", delivery: "home", note: "" });
-  const [deliveryFee, setDeliveryFee] = useState(0);
+  const [defaultDeliveryFee, setDefaultDeliveryFee] = useState(0);
+  const [deliveryRates, setDeliveryRates] = useState<Array<{ wilaya_name: string; delivery_type: string; price_dzd: number }>>([]);
   const [whatsappPhone, setWhatsappPhone] = useState("");
   const [supportEmail, setSupportEmail] = useState("");
 
@@ -73,9 +74,20 @@ export default function Home() {
         if (error) throw error;
         const { data: settings } = await supabase.from("store_settings").select("delivery_fee_dzd,whatsapp_phone,support_email").eq("id", 1).maybeSingle();
         if (settings) {
-          setDeliveryFee(Number(settings.delivery_fee_dzd ?? 0));
+          setDefaultDeliveryFee(Number(settings.delivery_fee_dzd ?? 0));
           setWhatsappPhone(settings.whatsapp_phone ?? "");
           setSupportEmail(settings.support_email ?? "");
+        }
+        const { data: rateRows, error: rateError } = await supabase
+          .from("delivery_rates")
+          .select("wilaya_name,delivery_type,price_dzd")
+          .eq("provider_code", "zr_express");
+        if (!rateError && rateRows) {
+          setDeliveryRates(rateRows.map((row) => ({
+            wilaya_name: row.wilaya_name,
+            delivery_type: row.delivery_type,
+            price_dzd: Number(row.price_dzd),
+          })));
         }
         const categoryMap = new Map((categoryRows ?? []).map((item) => [item.id, item.name]));
         setProducts((rows ?? []).map((row) => {
@@ -114,6 +126,9 @@ export default function Home() {
   const cartDetails = cart.map((line) => ({ ...line, product: products.find((p) => p.id === line.productId) })).filter((line): line is CartLine & { product: Product } => Boolean(line.product));
   const cartCount = cart.reduce((sum, line) => sum + line.qty, 0);
   const subtotal = cartDetails.reduce((sum, line) => sum + line.product.price * line.qty, 0);
+  const selectedDeliveryType = customer.delivery === "office" ? "pickup-point" : "home";
+  const selectedDeliveryRate = deliveryRates.find((rate) => rate.wilaya_name.trim() === customer.wilaya.trim() && rate.delivery_type === selectedDeliveryType);
+  const deliveryFee = selectedDeliveryRate?.price_dzd ?? defaultDeliveryFee;
   const total = subtotal + deliveryFee;
 
   function addToCart(product: Product) {
@@ -131,6 +146,8 @@ export default function Home() {
   async function submitOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (cartDetails.length === 0) { setToast("السلة فارغة"); return; }
+    if (!customer.wilaya) { setToast("اختر الولاية لحساب رسوم التوصيل."); return; }
+    if (!selectedDeliveryRate) { setToast("تعذر العثور على تعريفة ZR Express لهذه الولاية وطريقة الاستلام. يرجى التواصل مع المتجر قبل إرسال الطلب."); return; }
     try {
       const supabase = createClient();
       const orderItems = cartDetails.map((line) => ({
@@ -146,6 +163,8 @@ export default function Home() {
           wilaya: customer.wilaya,
           commune: customer.municipality,
           address: customer.address,
+          delivery_provider: "zr_express",
+          delivery_type: selectedDeliveryType,
           notes: [customer.delivery === "office" ? "طريقة الاستلام: مكتب التوصيل" : "طريقة الاستلام: توصيل للمنزل", customer.note.trim()].filter(Boolean).join(" — "),
           submission_key: crypto.randomUUID(),
           items: orderItems,
@@ -216,7 +235,7 @@ function ProductGrid({ products, onOpen, onAdd, money, t }: { products: Product[
   return <div className="product-grid">{products.map((p)=><article className="product-card" key={p.id}><button className="product-image" onClick={()=>onOpen(p)} aria-label={`${t("عرض", "Voir")} ${p.name}`}>{p.image ? <Image src={p.image} alt={p.name} fill sizes="(max-width: 600px) 46vw, 260px" className="catalog-product-image" unoptimized={!p.image.startsWith("/")}/> : <span className="product-emoji">{p.icon}</span>}{p.tag && <b className="product-tag">{p.tag}</b>}</button><div className="product-content"><small>{p.category}</small><button className="product-name" onClick={()=>onOpen(p)}>{p.name}</button><div className="product-price"><strong>{p.priceOnRequest ? t("السعر يحدد عند الطلب", "Prix sur demande") : money(p.price)}</strong>{p.oldPrice && <del>{money(p.oldPrice)}</del>}</div><button className="add-cart" disabled={p.priceOnRequest} onClick={()=>onAdd(p)}>{p.priceOnRequest ? t("قريباً", "Bientôt") : p.stock === 0 ? t("غير متوفر", "Indisponible") : t("أضف للسلة", "Ajouter au panier")} <span>＋</span></button></div></article>)}</div>;
 }
 function OrderSummary({ subtotal, deliveryFee, total, money, t, action }: { subtotal:number; deliveryFee:number; total:number; money:(n:number)=>string; t:(ar:string,fr:string)=>string; action?:()=>void }) {
-  return <aside className="order-summary"><h3>{t("ملخص الطلب", "Résumé de la commande")}</h3><div><span>{t("مجموع المنتجات", "Sous-total")}</span><b>{money(subtotal)}</b></div><div><span>{t("رسوم التوصيل", "Livraison")}</span><b>{deliveryFee ? money(deliveryFee) : t("تُحدد لاحقاً", "À confirmer")}</b></div><div className="summary-total"><span>{t("المجموع", "Total")}</span><strong>{money(total)}*</strong></div><small>* {t("رسوم التوصيل محسوبة حسب إعدادات المتجر الحالية.", "Les frais de livraison suivent le tarif configuré dans la boutique.")}</small>{action && <button className="btn primary full" onClick={action}>{t("إتمام الطلب", "Passer la commande")} ←</button>}</aside>;
+  return <aside className="order-summary"><h3>{t("ملخص الطلب", "Résumé de la commande")}</h3><div><span>{t("مجموع المنتجات", "Sous-total")}</span><b>{money(subtotal)}</b></div><div><span>{t("رسوم التوصيل", "Livraison")}</span><b>{deliveryFee ? money(deliveryFee) : t("تُحدد لاحقاً", "À confirmer")}</b></div><div className="summary-total"><span>{t("المجموع", "Total")}</span><strong>{money(total)}*</strong></div><small>* {t("رسوم التوصيل حسب التعريفة المتزامنة مع ZR Express.", "Frais calculés selon le tarif synchronisé avec ZR Express.")}</small>{action && <button className="btn primary full" onClick={action}>{t("إتمام الطلب", "Passer la commande")} ←</button>}</aside>;
 }
 function TrustStrip({ t }: { t:(ar:string,fr:string)=>string }) {
   return <section className="wrap trust-strip"><div><b>⌁</b><span><strong>{t("توصيل داخل الجزائر", "Livraison en Algérie")}</strong><small>{t("حسب تغطية شركة التوصيل", "Selon la couverture du transporteur")}</small></span></div><div><b>▣</b><span><strong>{t("الدفع عند الاستلام", "Paiement à la livraison")}</strong><small>{t("ادفع عند وصول طلبك", "Payez à la réception")}</small></span></div><div><b>◇</b><span><strong>{t("منتجات مختارة", "Sélection soignée")}</strong><small>{t("تفاصيل واضحة لكل منتج", "Informations claires")}</small></span></div><div><b>☏</b><span><strong>{t("خدمة العملاء", "Service client")}</strong><small>{t("مساعدة عند الحاجة", "À votre écoute")}</small></span></div></section>;
