@@ -26,7 +26,7 @@ type OrderItem = {
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-webhook-secret",
   "Content-Type": "application/json; charset=utf-8",
 };
 
@@ -34,6 +34,14 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") {
     return Response.json({ error: "Method not allowed" }, { status: 405, headers: corsHeaders });
+  }
+
+  const orderWebhookSecret = Deno.env.get("ORDER_WEBHOOK_SECRET");
+  if (!orderWebhookSecret) {
+    return Response.json({ error: "Order webhook secret is not configured" }, { status: 503, headers: corsHeaders });
+  }
+  if (req.headers.get("x-webhook-secret") !== orderWebhookSecret) {
+    return Response.json({ error: "Unauthorized webhook request" }, { status: 401, headers: corsHeaders });
   }
 
   let payload: { type?: string; table?: string; record?: OrderRow; old_record?: Partial<OrderRow> };
