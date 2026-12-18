@@ -58,6 +58,7 @@ export default function Home() {
   const [customer, setCustomer] = useState({ name: "", phone: "", wilaya: "", municipality: "", address: "", delivery: "home", note: "" });
   const [deliveryFee, setDeliveryFee] = useState(0);
   const [whatsappPhone, setWhatsappPhone] = useState("");
+  const [supportEmail, setSupportEmail] = useState("");
 
   useEffect(() => {
     const stored = window.localStorage.getItem("seam-cart");
@@ -71,10 +72,11 @@ export default function Home() {
         ]);
         if (categoryError) throw categoryError;
         if (error) throw error;
-        const { data: settings } = await supabase.from("store_settings").select("delivery_fee_dzd,whatsapp_phone").eq("id", 1).maybeSingle();
+        const { data: settings } = await supabase.from("store_settings").select("delivery_fee_dzd,whatsapp_phone,support_email").eq("id", 1).maybeSingle();
         if (settings) {
           setDeliveryFee(Number(settings.delivery_fee_dzd ?? 0));
           setWhatsappPhone(settings.whatsapp_phone ?? "");
+          setSupportEmail(settings.support_email ?? "");
         }
         const categoryMap = new Map((categoryRows ?? []).map((item) => [item.id, item.name]));
         setProducts((rows ?? []).map((row) => {
@@ -204,7 +206,7 @@ export default function Home() {
       {page === "success" && <section className="wrap success-page"><div className="success-check">✓</div><span className="section-kicker">ORDER RECEIVED</span><h1>{t("تم استلام طلبك بنجاح!", "Votre commande est confirmée !")}</h1><p>{t("شكراً لثقتك في Séram. سنتواصل معك لتأكيد تفاصيل الطلب وموعد التوصيل.", "Merci pour votre confiance. Nous vous contacterons pour confirmer votre commande et la livraison.")}</p><div className="order-number"><small>{t("رقم الطلب", "Numéro de commande")}</small><strong>#{orderNumber}</strong></div><button className="btn primary" onClick={()=>showPage("home")}>{t("متابعة التسوق", "Continuer vos achats")} ←</button></section>}
 
 
-      <footer className="site-footer"><div className="footer-top"><div className="footer-brand"><div className="footer-logo"><span className="footer-wordmark">Séram</span></div><p>{t("كل ما تحتاجه في مكان واحد. تسوّق بسهولة وادفع عند الاستلام.", "Tout ce qu’il vous faut, au même endroit. Commandez facilement et payez à la livraison.")}</p></div><div><h4>{t("روابط سريعة", "Liens rapides")}</h4><button onClick={()=>showPage("home")}>{t("الرئيسية", "Accueil")}</button><button onClick={()=>chooseCategory("الكل")}>{t("المتجر", "Boutique")}</button><button onClick={()=>showPage("cart")}>{t("السلة", "Panier")}</button></div><div><h4>{t("خدمة العملاء", "Service client")}</h4><span>{t("سياسة الاستبدال والاسترجاع", "Échange et retour")}</span><span>{t("الشحن والتوصيل", "Livraison")}</span><span>{t("الأسئلة الشائعة", "FAQ")}</span>{whatsappPhone && <a className="footer-contact-link" href={`https://wa.me/${whatsappPhone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer">{t("تواصل عبر واتساب", "Contact via WhatsApp")}</a>}<a className="footer-contact-link" href={STORE_TIKTOK_URL} target="_blank" rel="noopener noreferrer">TikTok · @seram_off</a></div><div className="footer-news"><h4>{t("ابقَ على اطلاع", "Restez informé")}</h4><p>{t("العروض والمنتجات الجديدة قريباً.", "Offres et nouveautés bientôt.")}</p><div><input placeholder={t("بريدك الإلكتروني", "Votre e-mail")}/><button onClick={()=>setToast(t("سيتم تفعيل النشرة البريدية لاحقاً", "La newsletter sera activée plus tard."))}>←</button></div></div></div><div className="footer-bottom"><span>© 2026 Séram. {t("جميع الحقوق محفوظة", "Tous droits réservés")}</span><span>{t("الدفع عند الاستلام داخل الجزائر", "Paiement à la livraison en Algérie")}</span></div></footer>
+      <footer className="site-footer"><div className="footer-top"><div className="footer-brand"><div className="footer-logo"><span className="footer-wordmark">Séram</span></div><p>{t("كل ما تحتاجه في مكان واحد. تسوّق بسهولة وادفع عند الاستلام.", "Tout ce qu’il vous faut, au même endroit. Commandez facilement et payez à la livraison.")}</p></div><div><h4>{t("روابط سريعة", "Liens rapides")}</h4><button onClick={()=>showPage("home")}>{t("الرئيسية", "Accueil")}</button><button onClick={()=>chooseCategory("الكل")}>{t("المتجر", "Boutique")}</button><button onClick={()=>showPage("cart")}>{t("السلة", "Panier")}</button></div><div><h4>{t("خدمة العملاء", "Service client")}</h4><span>{t("سياسة الاستبدال والاسترجاع", "Échange et retour")}</span><span>{t("الشحن والتوصيل", "Livraison")}</span><span>{t("الأسئلة الشائعة", "FAQ")}</span>{whatsappPhone && <a className="footer-contact-link" href={`https://wa.me/${whatsappPhone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer">{t("تواصل عبر واتساب", "Contact via WhatsApp")}</a>}{supportEmail && <a className="footer-contact-link" href={`mailto:${supportEmail}`}>{supportEmail}</a>}<a className="footer-contact-link" href={STORE_TIKTOK_URL} target="_blank" rel="noopener noreferrer">TikTok · @seram_off</a></div><div className="footer-news"><h4>{t("ابقَ على اطلاع", "Restez informé")}</h4><p>{t("العروض والمنتجات الجديدة قريباً.", "Offres et nouveautés bientôt.")}</p><div><input placeholder={t("بريدك الإلكتروني", "Votre e-mail")}/><button onClick={()=>setToast(t("سيتم تفعيل النشرة البريدية لاحقاً", "La newsletter sera activée plus tard."))}>←</button></div></div></div><div className="footer-bottom"><span>© 2026 Séram. {t("جميع الحقوق محفوظة", "Tous droits réservés")}</span><span>{t("الدفع عند الاستلام داخل الجزائر", "Paiement à la livraison en Algérie")}</span></div></footer>
       <div className="mobile-bottom"><button onClick={()=>showPage("home")}>⌂<small>{t("الرئيسية", "Accueil")}</small></button><button onClick={()=>chooseCategory("الكل")}>▦<small>{t("التصنيفات", "Catégories")}</small></button><button onClick={()=>showPage("cart")}>♧<small>{t("السلة", "Panier")} ({cartCount})</small></button></div>
       {toast && <div className="toast" role="status">{toast}</div>}
     </main>
