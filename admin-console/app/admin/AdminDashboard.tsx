@@ -185,7 +185,7 @@ export default function AdminDashboard({ adminRole, adminPhone }: { adminRole: s
   return (
     <main className="seam-admin" dir="rtl">
       <aside className="admin-sidebar">
-        <a className="admin-brand" href="/" aria-label="العودة إلى المتجر"><span className="brand-wordmark">Séram</span><span>ADMIN PANEL</span></a>
+        <a className="admin-brand" href={STORE_URL} aria-label="العودة إلى المتجر"><span className="brand-wordmark">Séram</span><span>ADMIN PANEL</span></a>
         <div className="admin-profile"><span className="admin-avatar">S</span><div><b>إدارة Séram</b><small>{adminPhone || adminRole}</small></div></div>
         <nav className="admin-side-nav" aria-label="قائمة الإدارة">
           <button className={tab === "overview" ? "active" : ""} onClick={() => setTab("overview")}>▦ <span>نظرة عامة</span></button>
