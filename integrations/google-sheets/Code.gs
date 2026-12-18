@@ -4,7 +4,7 @@ function doPost(e) {
     lock.waitLock(15000);
 
     const payload = JSON.parse((e && e.postData && e.postData.contents) || "{}");
-    const expectedSecret = PropertiesService.getScriptProperties().getProperty("ORDER_WEBHOOK_SECRET");
+    const expectedSecret = PropertiesService.getScriptProperties().getProperty("GOOGLE_SHEETS_WEBHOOK_SECRET");
 
     if (!expectedSecret) {
       return jsonResponse({ ok: false, error: "ORDER_WEBHOOK_SECRET is not configured" });
