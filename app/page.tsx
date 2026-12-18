@@ -55,7 +55,6 @@ export default function Home() {
   const [toast, setToast] = useState("");
   const [orderNumber, setOrderNumber] = useState("SE-10457");
   const [customer, setCustomer] = useState({ name: "", phone: "", wilaya: "", municipality: "", address: "", delivery: "home", note: "" });
-  const [defaultDeliveryFee, setDefaultDeliveryFee] = useState(0);
   const [deliveryRates, setDeliveryRates] = useState<Array<{ wilaya_name: string; commune_name: string | null; territory_level: string; delivery_type: string; price_dzd: number }>>([]);
   const [whatsappPhone, setWhatsappPhone] = useState("");
   const [supportEmail, setSupportEmail] = useState("");
@@ -72,9 +71,8 @@ export default function Home() {
         ]);
         if (categoryError) throw categoryError;
         if (error) throw error;
-        const { data: settings } = await supabase.from("store_settings").select("delivery_fee_dzd,whatsapp_phone,support_email").eq("id", 1).maybeSingle();
+        const { data: settings } = await supabase.from("store_settings").select("whatsapp_phone,support_email").eq("id", 1).maybeSingle();
         if (settings) {
-          setDefaultDeliveryFee(Number(settings.delivery_fee_dzd ?? 0));
           setWhatsappPhone(settings.whatsapp_phone ?? "");
           setSupportEmail(settings.support_email ?? "");
         }
