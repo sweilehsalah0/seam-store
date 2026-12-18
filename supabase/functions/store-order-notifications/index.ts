@@ -1,13 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
-type OrderItem = {
-  product_name: string;
-  variant_label: string;
-  quantity: number;
-  unit_price_dzd: number;
-  line_total_dzd: number;
-};
-
 type OrderRow = {
   id: string;
   reference: string;
@@ -16,11 +8,20 @@ type OrderRow = {
   wilaya: string;
   commune: string;
   address: string;
+  notes: string;
   subtotal_dzd: number;
   delivery_fee_dzd: number;
   total_dzd: number;
   status: string;
   created_at: string;
+};
+
+type OrderItem = {
+  product_name: string;
+  variant_label: string;
+  quantity: number;
+  unit_price_dzd: number;
+  line_total_dzd: number;
 };
 
 const corsHeaders = {
@@ -35,7 +36,7 @@ Deno.serve(async (req: Request) => {
     return Response.json({ error: "Method not allowed" }, { status: 405, headers: corsHeaders });
   }
 
-  let payload: { type?: string; table?: string; record?: OrderRow; items?: OrderItem[] };
+  let payload: { type?: string; table?: string; record?: OrderRow; old_record?: Partial<OrderRow> };
   try {
     payload = await req.json();
   } catch {
@@ -43,73 +44,80 @@ Deno.serve(async (req: Request) => {
   }
 
   if (payload.table !== "orders" || !payload.record?.id || !payload.record?.reference) {
-    return Response.json({ error: "Expected an orders webhook payload" }, { status: 400, headers: corsHeaders });
+    return Response.json({ error: "Expected an orders database webhook payload" }, { status: 400, headers: corsHeaders });
   }
 
   const order = payload.record;
-  const items = Array.isArray(payload.items) ? payload.items : [];
   const sheetsUrl = Deno.env.get("GOOGLE_SHEETS_WEBHOOK_URL");
   const sheetsSecret = Deno.env.get("GOOGLE_SHEETS_WEBHOOK_SECRET");
   const telegramToken = Deno.env.get("TELEGRAM_BOT_TOKEN");
   const telegramChatId = Deno.env.get("TELEGRAM_CHAT_ID");
 
+  if (sheetsUrl && !sheetsSecret) {
+    return Response.json({
+      ok: false,
+      error: "Google Sheets URL exists but its shared secret is not configured",
+      required: ["GOOGLE_SHEETS_WEBHOOK_SECRET"],
+    }, { status: 503, headers: corsHeaders });
+  }
+
   if (!sheetsUrl && !(telegramToken && telegramChatId)) {
     return Response.json({
       ok: false,
       error: "Integrations are not configured yet",
-      required: ["GOOGLE_SHEETS_WEBHOOK_URL", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"],
+      required: ["GOOGLE_SHEETS_WEBHOOK_URL", "GOOGLE_SHEETS_WEBHOOK_SECRET"],
     }, { status: 503, headers: corsHeaders });
   }
 
   const jobs: Promise<unknown>[] = [];
 
-  if (sheetsUrl) {
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
-    if (sheetsSecret) headers["x-webhook-secret"] = sheetsSecret;
+  if (sheetsUrl && sheetsSecret) {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!supabaseUrl || !serviceRoleKey) {
+      return Response.json({ ok: false, error: "Supabase service configuration is unavailable" }, { status: 500, headers: corsHeaders });
+    }
 
+    const itemsResponse = await fetch(
+      `${supabaseUrl}/rest/v1/order_items?select=product_name,variant_label,quantity,unit_price_dzd,line_total_dzd&order_id=eq.${encodeURIComponent(order.id)}`,
+      {
+        headers: {
+          apikey: serviceRoleKey,
+          Authorization: `Bearer ${serviceRoleKey}`,
+        },
+        signal: AbortSignal.timeout(12000),
+      },
+    );
+
+    if (!itemsResponse.ok) {
+      return Response.json({ ok: false, error: "Could not load order line items" }, { status: 502, headers: corsHeaders });
+    }
+
+    const items = await itemsResponse.json() as OrderItem[];
     jobs.push(fetch(sheetsUrl, {
       method: "POST",
-      headers,
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        secret: sheetsSecret,
         event: payload.type ?? "INSERT",
-        sheet: "Orders",
-        order: {
-          reference: order.reference,
-          created_at: order.created_at,
-          customer_name: order.customer_name,
-          phone: order.phone,
-          wilaya: order.wilaya,
-          commune: order.commune,
-          subtotal_dzd: order.subtotal_dzd,
-          delivery_fee_dzd: order.delivery_fee_dzd,
-          total_dzd: order.total_dzd,
-          status: order.status,
-          items: items.map((item) => ({
-            product_name: item.product_name,
-            variant_label: item.variant_label,
-            quantity: item.quantity,
-            unit_price_dzd: item.unit_price_dzd,
-            line_total_dzd: item.line_total_dzd,
-          })),
-        },
+        order: { ...order, items },
       }),
-      signal: AbortSignal.timeout(12000),
+      signal: AbortSignal.timeout(15000),
     }).then(async (response) => {
       if (!response.ok) throw new Error(`Google Sheets endpoint returned ${response.status}`);
-      return { integration: "google_sheets", ok: true };
+      const result = await response.json();
+      if (!result?.ok) throw new Error("Google Sheets did not confirm the order write");
+      return { integration: "google_sheets", ok: true, reference: order.reference };
     }));
   }
 
   if (telegramToken && telegramChatId) {
-    const itemLines = items.map((item) =>
-      `• ${item.product_name} (${item.variant_label}) × ${item.quantity}`
-    );
     const message = [
       "طلب جديد في SÉRAM STORE",
       `رقم الطلب: ${order.reference}`,
       `الزبون: ${order.customer_name}`,
+      `الهاتف: ${order.phone}`,
       `الولاية: ${order.wilaya} - ${order.commune}`,
-      ...(itemLines.length ? ["المنتجات:", ...itemLines] : []),
       `قيمة المنتجات: ${Number(order.subtotal_dzd).toLocaleString("fr-DZ")} دج`,
       `التوصيل: ${Number(order.delivery_fee_dzd).toLocaleString("fr-DZ")} دج`,
       `الإجمالي: ${Number(order.total_dzd).toLocaleString("fr-DZ")} دج`,
