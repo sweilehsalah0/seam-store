@@ -4,17 +4,9 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
-function normalizePhone(raw: string) {
-  const compact = raw.replace(/[\s()-]/g, "");
-  if (compact.startsWith("+213")) return compact;
-  if (compact.startsWith("00213")) return `+${compact.slice(2)}`;
-  if (/^0[567]\d{8}$/.test(compact)) return `+213${compact.slice(1)}`;
-  return compact;
-}
-
 export default function AdminLoginPage() {
   const router = useRouter();
-  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("serambusiness.off@gmail.com");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -24,14 +16,14 @@ export default function AdminLoginPage() {
     setBusy(true);
     setErrorMessage("");
     try {
-      const normalizedPhone = normalizePhone(phone);
-      if (!/^\+213[567]\d{8}$/.test(normalizedPhone)) {
-        throw new Error("أدخل رقم هاتف جزائري صحيح.");
+      const normalizedEmail = email.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        throw new Error("أدخل بريداً إلكترونياً صحيحاً.");
       }
       if (password.length < 8) throw new Error("تحقق من كلمة المرور.");
       const supabase = createClient();
       const { error } = await supabase.auth.signInWithPassword({
-        phone: normalizedPhone,
+        email: normalizedEmail,
         password,
       });
       if (error) throw error;
@@ -54,15 +46,15 @@ export default function AdminLoginPage() {
           <p>هذه البوابة مخصصة لفريق إدارة متجر SÉRAM فقط.</p>
         </div>
         <form className="admin-login-form" onSubmit={submit}>
-          <label htmlFor="admin-phone">رقم الهاتف</label>
+          <label htmlFor="admin-email">البريد الإلكتروني</label>
           <input
-            id="admin-phone"
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            value={phone}
-            onChange={(event) => setPhone(event.target.value)}
-            placeholder="0550 12 34 56"
+            id="admin-email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="serambusiness.off@gmail.com"
             required
           />
           <label htmlFor="admin-password">كلمة المرور</label>

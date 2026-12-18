@@ -39,5 +39,5 @@ export default async function AdminHomePage() {
     );
   }
 
-  return <AdminDashboard adminRole={membership.role} adminPhone={user.phone ?? ""} />;
+  return <AdminDashboard adminRole={membership.role} adminEmail={user.email ?? ""} />;
 }
