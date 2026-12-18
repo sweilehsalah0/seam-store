@@ -33,6 +33,7 @@ export default function AdminDashboard({ adminRole, adminEmail }: { adminRole: s
   const [notice, setNotice] = useState("");
   const [syncingZR, setSyncingZR] = useState(false);
   const [zrWilayaCount, setZrWilayaCount] = useState<number | null>(null);
+  const [zrCommuneCount, setZrCommuneCount] = useState<number | null>(null);
   const [zrRateCount, setZrRateCount] = useState<number | null>(null);
   const [zrSyncedAt, setZrSyncedAt] = useState<string | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -190,9 +191,10 @@ export default function AdminDashboard({ adminRole, adminEmail }: { adminRole: s
         throw new Error(result?.error || "تعذر مزامنة أسعار ZR Express.");
       }
       setZrWilayaCount(Number(result.wilayaCount ?? 0));
+      setZrCommuneCount(Number(result.communeCount ?? 0));
       setZrRateCount(Number(result.rateCount ?? 0));
       setZrSyncedAt(String(result.syncedAt ?? new Date().toISOString()));
-      setNotice(`تم تحديث أسعار ZR Express: ${result.wilayaCount} ولاية و${result.rateCount} تعريفة.`);
+      setNotice(`تم تحديث أسعار ZR Express: ${result.wilayaCount} ولاية و${result.communeCount ?? 0} بلدية و${result.rateCount} تعريفة.`);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "تعذر الاتصال بـ ZR Express.");
     } finally {
@@ -257,7 +259,7 @@ export default function AdminDashboard({ adminRole, adminEmail }: { adminRole: s
 
         {tab === "orders" && <section className="admin-card"><div className="admin-card-heading"><div><small>CLOUD ORDER MANAGEMENT</small><h3>الطلبات الواردة</h3></div><span className="admin-count">{orders.length} طلب</span></div>{orders.length === 0 ? <div className="admin-empty">لا توجد طلبات حالياً. ستظهر هنا الطلبات التي تُرسل من المتجر.</div> : <div className="admin-orders-table"><div className="admin-orders-head"><span>رقم الطلب</span><span>العميل</span><span>الولاية</span><span>المجموع</span><span>الحالة</span></div>{orders.map((order) => <div className="admin-orders-row" key={order.id}><b>#{order.reference}</b><span>{order.customer_name}<small>{order.phone}</small><small>{order.commune} · {order.address}</small>{order.order_items?.map((item, index) => <small key={index}>{item.product_name} · {item.variant_label} × {item.quantity}</small>)}</span><span>{order.wilaya}</span><b>{money(Number(order.total_dzd))}</b><select value={order.status} onChange={(event) => updateOrderStatus(order.id, event.target.value)}>{orderStatuses.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}</select></div>)}</div>}</section>}
 
-        {tab === "shipping" && <section className="admin-card"><div className="admin-card-heading"><div><small>DELIVERY SETTINGS</small><h3>شركات التوصيل</h3></div><span className="admin-count">ZR Express · مزامنة الأسعار</span></div><p className="admin-help">ابدئي بمزامنة التعريفات الفعلية من حساب ZR Express. هذه العملية تقرأ الأسعار والولايات فقط، ولا تنشئ أي طرد أو ترسل أي طلب.</p><div className="courier-setting"><b>ZR Express</b><span>{zrWilayaCount === null ? "جاهز لاختبار الاتصال ومزامنة الأسعار" : `تمت مزامنة ${zrWilayaCount} ولاية و${zrRateCount ?? 0} تعريفة`}</span><em>{zrWilayaCount === null ? "بانتظار الاختبار" : "تمت المزامنة"}</em></div><button type="button" className="admin-primary-button" onClick={syncZRExpressRates} disabled={syncingZR}>{syncingZR ? "جارٍ الاتصال ومزامنة الأسعار..." : "اختبار ZR Express ومزامنة أسعار الولايات"}</button>{zrSyncedAt && <p className="admin-help">آخر مزامنة: {new Date(zrSyncedAt).toLocaleString("ar-DZ")}</p>}<div className="courier-setting"><b>World Express</b><span>بانتظار مفتاح API جديد وآمن من حساب التاجر</span><em>غير مربوط</em></div><div className="courier-setting"><b>Packers</b><span>بانتظار بيانات API الخاصة بحساب التاجر</span><em>غير مربوط</em></div><div className="admin-warning">لن يُرسل أي طلب إلى أكثر من شركة. مزامنة الأسعار لا ترسل طروداً؛ إرسال الطرد سيكون إجراءً منفصلاً لكل طلب وبعد اختيار شركة واحدة.</div></section>}
+        {tab === "shipping" && <section className="admin-card"><div className="admin-card-heading"><div><small>DELIVERY SETTINGS</small><h3>شركات التوصيل</h3></div><span className="admin-count">ZR Express · مزامنة الأسعار</span></div><p className="admin-help">ابدئي بمزامنة التعريفات الفعلية من حساب ZR Express. هذه العملية تقرأ الأسعار والولايات والبلديات، ولا تنشئ أي طرد أو ترسل أي طلب.</p><div className="courier-setting"><b>ZR Express</b><span>{zrWilayaCount === null ? "جاهز لاختبار الاتصال ومزامنة الأسعار" : `تمت مزامنة ${zrWilayaCount} ولاية و${zrCommuneCount ?? 0} بلدية و${zrRateCount ?? 0} تعريفة`}</span><em>{zrWilayaCount === null ? "بانتظار الاختبار" : "تمت المزامنة"}</em></div><button type="button" className="admin-primary-button" onClick={syncZRExpressRates} disabled={syncingZR}>{syncingZR ? "جارٍ الاتصال ومزامنة الأسعار..." : "اختبار ZR Express ومزامنة أسعار الولايات والبلديات"}</button>{zrSyncedAt && <p className="admin-help">آخر مزامنة: {new Date(zrSyncedAt).toLocaleString("ar-DZ")}</p>}<div className="courier-setting"><b>World Express</b><span>بانتظار مفتاح API جديد وآمن من حساب التاجر</span><em>غير مربوط</em></div><div className="courier-setting"><b>Packers</b><span>بانتظار بيانات API الخاصة بحساب التاجر</span><em>غير مربوط</em></div><div className="admin-warning">لن يُرسل أي طلب إلى أكثر من شركة. مزامنة الأسعار لا ترسل طروداً؛ إرسال الطرد سيكون إجراءً منفصلاً لكل طلب وبعد اختيار شركة واحدة.</div></section>}
 
         {loading && <p className="admin-help">جارٍ تحميل البيانات السحابية...</p>}
         <footer className="admin-footer">© 2026 Séram · Supabase Cloud Admin</footer>
