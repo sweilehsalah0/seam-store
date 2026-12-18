@@ -21,7 +21,7 @@ const orderStatuses = [
   { value: "cancelled", label: "ملغى" },
 ];
 
-export default function AdminDashboard({ adminRole, adminPhone }: { adminRole: string; adminPhone: string }) {
+export default function AdminDashboard({ adminRole, adminEmail }: { adminRole: string; adminEmail: string }) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [tab, setTab] = useState<Tab>("overview");
@@ -186,7 +186,7 @@ export default function AdminDashboard({ adminRole, adminPhone }: { adminRole: s
     <main className="seam-admin" dir="rtl">
       <aside className="admin-sidebar">
         <a className="admin-brand" href={STORE_URL} aria-label="العودة إلى المتجر"><span className="brand-wordmark">Séram</span><span>ADMIN PANEL</span></a>
-        <div className="admin-profile"><span className="admin-avatar">S</span><div><b>إدارة Séram</b><small>{adminPhone || adminRole}</small></div></div>
+        <div className="admin-profile"><span className="admin-avatar">S</span><div><b>إدارة Séram</b><small>{adminEmail || adminRole}</small></div></div>
         <nav className="admin-side-nav" aria-label="قائمة الإدارة">
           <button className={tab === "overview" ? "active" : ""} onClick={() => setTab("overview")}>▦ <span>نظرة عامة</span></button>
           <button className={tab === "products" ? "active" : ""} onClick={() => setTab("products")}>▣ <span>المنتجات</span></button>
