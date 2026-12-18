@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -174,7 +173,7 @@ export default function Home() {
         <button className="brand" onClick={() => showPage("home")} aria-label="Séram الرئيسية"><span className="brand-wordmark">Séram</span></button>
         <div className="search"><span>⌕</span><input aria-label={t("ابحث عن منتج", "Rechercher un produit")} value={query} onChange={(e) => { setQuery(e.target.value); setPage("category"); }} placeholder={t("ابحث عن منتج، فئة أو علامة تجارية...", "Rechercher un produit, une catégorie...")} /><button onClick={() => showPage("category")}>⌕</button></div>
         <div className="header-actions">
-          <Link className="account-action" href="/account">{t("حسابي", "Mon compte")}</Link><button className="lang-switch" onClick={() => setLanguage(isFrench ? "ar" : "fr")}>{isFrench ? "عربي" : "FR"}</button>
+          <button className="lang-switch" onClick={() => setLanguage(isFrench ? "ar" : "fr")}>{isFrench ? "عربي" : "FR"}</button>
           <button aria-label="المفضلة" onClick={() => setToast(t("قائمة المفضلة ستتوفر بعد ربط الحسابات", "Les favoris seront disponibles après connexion."))}>♡</button>
           <button className="cart-action" onClick={() => showPage("cart")}>♧ <b>{cartCount}</b></button>
         </div>
