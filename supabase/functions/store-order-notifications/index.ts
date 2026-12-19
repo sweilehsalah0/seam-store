@@ -37,10 +37,29 @@ Deno.serve(async (req: Request) => {
   }
 
   const orderWebhookSecret = Deno.env.get("ORDER_WEBHOOK_SECRET");
-  if (!orderWebhookSecret) {
-    return Response.json({ error: "Order webhook secret is not configured" }, { status: 503, headers: corsHeaders });
+  let defaultSecretKey = "";
+  try {
+    const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}") as Record<string, string>;
+    defaultSecretKey = secretKeys.default || "";
+  } catch {
+    // Fall back to the legacy service-role environment variable below.
   }
-  if (req.headers.get("x-webhook-secret") !== orderWebhookSecret) {
+  const supabaseServiceKey = defaultSecretKey || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  const customSecretIsValid = Boolean(
+    orderWebhookSecret && req.headers.get("x-webhook-secret") === orderWebhookSecret
+  );
+  const supabaseKeyIsValid = Boolean(
+    supabaseServiceKey &&
+    (
+      req.headers.get("apikey") === supabaseServiceKey ||
+      req.headers.get("authorization") === `Bearer ${supabaseServiceKey}`
+    )
+  );
+
+  if (!orderWebhookSecret && !supabaseServiceKey) {
+    return Response.json({ error: "No webhook authentication key is configured" }, { status: 503, headers: corsHeaders });
+  }
+  if (!customSecretIsValid && !supabaseKeyIsValid) {
     return Response.json({ error: "Unauthorized webhook request" }, { status: 401, headers: corsHeaders });
   }
 
@@ -81,7 +100,7 @@ Deno.serve(async (req: Request) => {
 
   if (sheetsUrl && sheetsSecret) {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const serviceRoleKey = supabaseServiceKey;
     if (!supabaseUrl || !serviceRoleKey) {
       return Response.json({ ok: false, error: "Supabase service configuration is unavailable" }, { status: 500, headers: corsHeaders });
     }
