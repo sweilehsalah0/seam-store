@@ -108,10 +108,12 @@ Deno.serve(async (req: Request) => {
     const itemsResponse = await fetch(
       `${supabaseUrl}/rest/v1/order_items?select=product_name,variant_label,quantity,unit_price_dzd,line_total_dzd&order_id=eq.${encodeURIComponent(order.id)}`,
       {
-        headers: {
-          apikey: serviceRoleKey,
-          Authorization: `Bearer ${serviceRoleKey}`,
-        },
+        headers: serviceRoleKey.startsWith("sb_secret_")
+          ? { apikey: serviceRoleKey }
+          : {
+              apikey: serviceRoleKey,
+              Authorization: `Bearer ${serviceRoleKey}`,
+            },
         signal: AbortSignal.timeout(12000),
       },
     );
