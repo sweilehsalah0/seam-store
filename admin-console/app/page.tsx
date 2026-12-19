@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase/server";
 import AdminDashboard from "./admin/AdminDashboard";
@@ -28,7 +29,7 @@ export default async function AdminHomePage() {
   if (membershipError || membership?.role !== "admin") {
     return (
       <main className="admin-guard" dir="rtl">
-        <span className="brand-wordmark">SÉRAM</span>
+        <Image src="/seam-logo.png" alt="Séram Store" width={180} height={68} priority/>
         <h1>هذه البوابة مخصصة لمديري المتجر</h1>
         <p>تم تسجيل الدخول، لكن هذا الحساب لا يملك صلاحية إدارة SÉRAM.</p>
         <div className="admin-guard-actions">
