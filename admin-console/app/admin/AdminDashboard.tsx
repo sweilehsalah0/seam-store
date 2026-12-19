@@ -1,6 +1,7 @@
 "use client";
 
 import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -211,7 +212,7 @@ export default function AdminDashboard({ adminRole, adminEmail }: { adminRole: s
   return (
     <main className="seam-admin" dir="rtl">
       <aside className="admin-sidebar">
-        <a className="admin-brand" href={STORE_URL} aria-label="العودة إلى المتجر"><span className="brand-wordmark">Séram</span><span>ADMIN PANEL</span></a>
+        <a className="admin-brand" href={STORE_URL} aria-label="العودة إلى المتجر"><Image src="/seam-logo.png" alt="Séram Store" width={145} height={45} priority /><span>ADMIN PANEL</span></a>
         <div className="admin-profile"><span className="admin-avatar">S</span><div><b>إدارة Séram</b><small>{adminEmail || adminRole}</small></div></div>
         <nav className="admin-side-nav" aria-label="قائمة الإدارة">
           <button className={tab === "overview" ? "active" : ""} onClick={() => setTab("overview")}>▦ <span>نظرة عامة</span></button>
