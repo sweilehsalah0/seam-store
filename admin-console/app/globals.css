@@ -84,3 +84,7 @@
 .admin-login-orbit{position:absolute;border:1px solid #b29aff24;border-radius:50%;pointer-events:none}.admin-login-orbit.orbit-a{width:520px;height:520px;top:-300px;right:-250px}.admin-login-orbit.orbit-b{width:620px;height:620px;bottom:-420px;left:-260px}
 .admin-guard-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px}.admin-guard-actions a{color:var(--purple);text-decoration:none;padding:10px 14px;border:1px solid #e7e0ee;border-radius:10px}
 @media(max-width:560px){.admin-login-page{padding:18px}.admin-login-card{padding:28px 21px;border-radius:20px}.admin-login-heading h1{font-size:22px}}
+
+/* Official Séram logo sizing */
+.admin-login-brand img{display:block;width:185px;height:auto;object-fit:contain;margin:0 auto 4px}
+.admin-guard>img{display:block;width:180px;height:auto;object-fit:contain;margin-bottom:18px}
