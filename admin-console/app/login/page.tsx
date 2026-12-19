@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
 
 export default function AdminLoginPage() {
@@ -38,7 +39,7 @@ export default function AdminLoginPage() {
   return (
     <main className="admin-login-page" dir="rtl">
       <section className="admin-login-card">
-        <div className="admin-login-brand"><span>SÉRAM</span><small>ADMINISTRATION PORTAL</small></div>
+        <div className="admin-login-brand"><Image src="/seam-logo.png" alt="Séram Store" width={190} height={70} priority/><small>ADMINISTRATION PORTAL</small></div>
         <div className="admin-login-heading">
           <span className="admin-login-kicker">SECURE ACCESS</span>
           <h1>تسجيل دخول الإدارة</h1>
